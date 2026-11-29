@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import torch
+import pytest
 
 from dfine_la.config import Settings
 import dfine_la.runtime as runtime_module
@@ -53,3 +54,42 @@ def test_cuda_mode_still_requires_cuda(monkeypatch):
         assert "NVIDIA GPU" in str(exc)
     else:
         raise AssertionError("CUDA mode must fail when CUDA is unavailable")
+
+
+@pytest.mark.parametrize("requested", ["mps", "auto"])
+def test_mps_runtime_selects_apple_gpu(monkeypatch, requested):
+    monkeypatch.setattr(Settings, "validate_checkpoint", lambda self: self)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(runtime_module, "load_model", lambda *args, **kwargs: FakeModel())
+    runtime = runtime_module.ModelRuntime(Settings(model_path=Path("unused.pth"), device=requested))
+    assert runtime.device.type == "mps"
+    assert runtime.cuda_graph_enabled is False
+    assert runtime.health()["inference_precision"] == "fp32"
+
+
+def test_explicit_mps_requires_available_backend(monkeypatch):
+    monkeypatch.setattr(Settings, "validate_checkpoint", lambda self: self)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    with pytest.raises(RuntimeError, match="MPS"):
+        runtime_module.ModelRuntime(Settings(model_path=Path("unused.pth"), device="mps"))
+
+
+def test_auto_falls_back_to_cpu(monkeypatch):
+    monkeypatch.setattr(Settings, "validate_checkpoint", lambda self: self)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    monkeypatch.setattr(runtime_module, "load_model", lambda *args, **kwargs: FakeModel())
+    runtime = runtime_module.ModelRuntime(Settings(model_path=Path("unused.pth"), device="auto"))
+    assert runtime.device.type == "cpu"
+
+
+def test_auto_still_prefers_cuda(monkeypatch):
+    monkeypatch.setattr(Settings, "validate_checkpoint", lambda self: self)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(runtime_module, "load_model", lambda *args, **kwargs: FakeModel())
+    runtime = runtime_module.ModelRuntime(Settings(
+        model_path=Path("unused.pth"), device="auto", cuda_graph_enabled=False,
+    ))
+    assert runtime.device == torch.device("cuda:0")

@@ -1,0 +1,24 @@
+server:
+  host: 127.0.0.1
+  port: 8000
+  workers: 1
+
+layout_analyze_model:
+  url: http://127.0.0.1:8081
+  batch_size: 1
+  max_concurrency: 1
+  timeout: 120
+  retry_times: 1
+  score_threshold: 0.5
+  provides_reading_order: false
+
+oxr_model:
+  model_name: oxr
+  url: http://127.0.0.1:8080/v1
+  max_tokens: 8192
+  max_concurrency: 1
+  timeout: 600
+  retry_times: 1
+
+pipeline:
+  image_output_dir: outputs

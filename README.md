@@ -165,6 +165,10 @@ somark --base-url https://free-oxr.somark.ai/api/v1 --api-key dummy \
 
 ### 1. Run Locally
 
+**Apple Silicon:** A native PyTorch MPS launcher is available for macOS, with a
+CPU fallback. See [Apple Silicon setup and PDF validation](docs/apple-silicon.md).
+The Linux/CUDA instructions below use the original vLLM backend.
+
 ```Plain Text
 Operating system: Linux
 GPU: NVIDIA (with BF16 support)

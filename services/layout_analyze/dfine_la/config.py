@@ -36,9 +36,9 @@ def _enabled(name: str, default: str = "1") -> bool:
 
 def _device(name: str = "DFINE_DEVICE", default: str = "cuda") -> str:
     value = os.getenv(name, default).strip().lower()
-    if value not in {"auto", "cpu", "cuda"}:
+    if value not in {"auto", "cpu", "cuda", "mps"}:
         raise RuntimeError(
-            f"{name} must be one of auto, cpu, or cuda; got {value!r}"
+            f"{name} must be one of auto, cpu, cuda, or mps; got {value!r}"
         )
     return value
 
