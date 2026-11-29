@@ -18,14 +18,20 @@ class ModelRuntime:
         settings = settings.validate_checkpoint()
         if settings.device == "cuda" and not torch.cuda.is_available():
             raise RuntimeError("an NVIDIA GPU with CUDA support is required")
+        if settings.device == "mps" and not torch.backends.mps.is_available():
+            raise RuntimeError("the Apple MPS backend is not available")
 
         self.settings = settings
-        device_name = (
-            "cuda:0"
-            if settings.device == "cuda"
-            or (settings.device == "auto" and torch.cuda.is_available())
-            else "cpu"
-        )
+        device_name = settings.device
+        if device_name == "auto":
+            if torch.cuda.is_available():
+                device_name = "cuda:0"
+            elif torch.backends.mps.is_available():
+                device_name = "mps"
+            else:
+                device_name = "cpu"
+        elif device_name == "cuda":
+            device_name = "cuda:0"
         self.device = torch.device(device_name)
         model = load_model(
             settings.model_path,

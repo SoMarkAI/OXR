@@ -45,6 +45,11 @@ def test_device_from_env(monkeypatch):
     assert Settings.from_env().device == "cpu"
 
 
+def test_mps_device_from_env(monkeypatch):
+    monkeypatch.setenv("DFINE_DEVICE", "mps")
+    assert Settings.from_env().device == "mps"
+
+
 def test_invalid_device_from_env(monkeypatch):
     monkeypatch.setenv("DFINE_DEVICE", "metal")
     with pytest.raises(RuntimeError, match="DFINE_DEVICE must be one of"):

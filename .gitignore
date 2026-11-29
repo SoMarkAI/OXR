@@ -40,6 +40,7 @@ config.local.yaml
 .superpowers/
 .worktrees/
 .python-version
+models/
 
 # Local coding-assistant instructions and private validation records.
 [Aa][Gg][Ee][Nn][Tt][Ss].md
