@@ -24,6 +24,45 @@ def test_html_table_to_markdown_expands_rowspan_and_colspan():
     ])
 
 
+def test_html_table_to_markdown_keeps_cells_with_omitted_end_tags():
+    html = "<table><tr><th>Item<th>Qty</tr><tr><td>Tea<td>2</td></tr></table>"
+
+    assert html_table_to_markdown(html) == "\n".join([
+        "| Item | Qty |",
+        "| --- | --- |",
+        "| Tea | 2 |",
+    ])
+
+
+def test_html_table_to_markdown_finishes_rows_at_row_and_section_boundaries():
+    html = """
+    <table>
+      <thead><tr><th>Day<th>Price</thead>
+      <tbody><tr><td rowspan="2">Mon<td>1<tr><td>2</tbody>
+    </table>
+    """
+    assert html_table_to_markdown(html) == "\n".join([
+        "| Day | Price |",
+        "| --- | --- |",
+        "| Mon | 1 |",
+        "| Mon | 2 |",
+    ])
+
+
+def test_html_table_to_markdown_finishes_last_cell_at_table_end():
+    assert html_table_to_markdown("<table><tr><td>A<td>B</table>") == (
+        "| A | B |\n| --- | --- |"
+    )
+
+
+def test_nested_table_does_not_end_the_outer_cell():
+    html = (
+        "<table><tr><td>Before <table><tr><td>inside</td></tr></table> after"
+        "<td>Next</tr></table>"
+    )
+    assert html_table_to_markdown(html) == "| Before inside after | Next |\n| --- | --- |"
+
+
 def test_html_table_to_markdown_escapes_pipes_and_strips_fences():
     html = """```html
     <table><tr><th>A|B</th></tr><tr><td>x|y</td></tr></table>

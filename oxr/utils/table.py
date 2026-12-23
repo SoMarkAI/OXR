@@ -24,12 +24,14 @@ class _TableParser(HTMLParser):
         if tag == "table":
             self._table_depth += 1
             return
-        if self._table_depth == 0:
+        if self._table_depth != 1:
             return
         if tag == "tr":
+            self._finish_row()
             self._current_row = []
             return
-        if tag in {"td", "th"} and self._current_row is not None and self._current_cell is None:
+        if tag in {"td", "th"} and self._current_row is not None:
+            self._finish_cell()
             attr_map = {key.lower(): value for key, value in attrs}
             self._current_cell = {
                 "text": [],
@@ -46,7 +48,16 @@ class _TableParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
-        if tag in {"td", "th"} and self._current_cell is not None and self._current_row is not None:
+        if self._table_depth == 1:
+            if tag in {"td", "th"}:
+                self._finish_cell()
+            elif tag in {"tr", "thead", "tbody", "tfoot", "table"}:
+                self._finish_row()
+        if tag == "table" and self._table_depth:
+            self._table_depth -= 1
+
+    def _finish_cell(self) -> None:
+        if self._current_cell is not None and self._current_row is not None:
             self._current_row.append(
                 _TableCell(
                     text=_normalize_cell_text("".join(self._current_cell["text"])),
@@ -55,14 +66,12 @@ class _TableParser(HTMLParser):
                 )
             )
             self._current_cell = None
-            return
-        if tag == "tr" and self._current_row is not None:
-            if self._current_row:
-                self.rows.append(self._current_row)
-            self._current_row = None
-            return
-        if tag == "table" and self._table_depth:
-            self._table_depth -= 1
+
+    def _finish_row(self) -> None:
+        self._finish_cell()
+        if self._current_row:
+            self.rows.append(self._current_row)
+        self._current_row = None
 
     def handle_data(self, data: str) -> None:
         if self._current_cell is not None:
