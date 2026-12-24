@@ -11,7 +11,8 @@ def resize_image(image: np.ndarray, scale: float) -> np.ndarray:
         max(1, round(width * scale)),
         max(1, round(height * scale)),
     )
-    return cv2.resize(image, target_size, interpolation=cv2.INTER_AREA)
+    interpolation = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
+    return cv2.resize(image, target_size, interpolation=interpolation)
 
 
 def crop_image(image: np.ndarray, bbox: list[float]) -> np.ndarray:
