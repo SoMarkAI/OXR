@@ -462,6 +462,13 @@ def postprocess_formula(block: Block, raw_text: str) -> Block:
         if match:
             text = match.group(1)
 
+    # A model may put an equation number after an inline wrapper, for example
+    # ``$x+y$ ……(26)``. Keep the number inside the formula block so assembly
+    # owns one display-math wrapper instead of producing nested delimiters.
+    inline_match = re.match(r"^\$(.*?)\$(\s*(?:…+|\.{3,})?\s*\(\d+\))$", text, re.DOTALL)
+    if inline_match:
+        text = f"{inline_match.group(1)}{inline_match.group(2)}"
+
     # Formula blocks store bare KaTeX/LaTeX; assembly owns display-math delimiters.
     wrappers = [
         r"^\$\$(.*?)\$\$$",

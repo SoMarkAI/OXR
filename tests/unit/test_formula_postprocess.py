@@ -51,6 +51,13 @@ def test_formula_postprocess_strips_inline_dollar_wrappers():
     assert block.format == ContentFormat.LATEX
 
 
+def test_formula_postprocess_strips_inline_wrapper_before_equation_number():
+    block = postprocess_formula(_formula_block(), "$x+y$ ……(26)")
+
+    assert block.content == "x+y ……(26)"
+    assert blocks_to_markdown([block]) == "$$\nx+y ……(26)\n$$\n"
+
+
 def test_formula_postprocess_strips_display_dollar_wrappers():
     block = postprocess_formula(_formula_block(), "$$\nx^2 + y^2 = z^2\n$$")
 
